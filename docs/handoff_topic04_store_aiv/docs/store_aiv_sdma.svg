@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect width="820" height="430" fill="#ffffff" rx="10" />
+  <text x="24" y="34" font-size="18" font-weight="700" fill="#0f172a">异步 STORE 两阶段拆解与三种优化方向实测取舍</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">澄清：48 核上限仅作用于前半段“AIV 收集核”；后半段“暂存区 → Host”本来就在走异步 DMA</text>
+
+  <!-- Pipeline header -->
+  <g transform="translate(24, 72)">
+    <rect width="772" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+    <text x="16" y="22" font-size="12" font-weight="700" fill="#334155">一笔异步 STORE 的真实流水线</text>
+
+    <rect x="16" y="34" width="150" height="44" rx="6" fill="#ffffff" stroke="#94a3b8" />
+    <text x="91" y="53" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">NPU 离散分页 KV</text>
+    <text x="91" y="70" text-anchor="middle" font-size="11" fill="#64748b">块号不连续 + 多平面</text>
+
+    <line x1="166" y1="56" x2="210" y2="56" stroke="#2563eb" stroke-width="2" />
+    <polygon points="210,56 202,51 202,61" fill="#2563eb" />
+
+    <rect x="212" y="34" width="210" height="44" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" />
+    <text x="317" y="53" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">阶段 1：AIV 收集核（gather）</text>
+    <text x="317" y="70" text-anchor="middle" font-size="11" fill="#1e40af">默认上限 48 核 → 拼到 NPU 暂存区</text>
+
+    <line x1="422" y1="56" x2="466" y2="56" stroke="#16a34a" stroke-width="2" />
+    <polygon points="466,56 458,51 458,61" fill="#16a34a" />
+
+    <rect x="468" y="34" width="174" height="44" rx="6" fill="#f0fdf4" stroke="#22c55e" />
+    <text x="555" y="53" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">阶段 2：异步 D2H DMA</text>
+    <text x="555" y="70" text-anchor="middle" font-size="11" fill="#166534">连续地址拷贝（本来就走 DMA）</text>
+
+    <line x1="642" y1="56" x2="674" y2="56" stroke="#16a34a" stroke-width="2" />
+    <polygon points="674,56 666,51 666,61" fill="#16a34a" />
+
+    <rect x="676" y="34" width="80" height="44" rx="6" fill="#ffffff" stroke="#94a3b8" />
+    <text x="716" y="53" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Host L1</text>
+    <text x="716" y="70" text-anchor="middle" font-size="11" fill="#64748b">缓存池</text>
+  </g>
+
+  <!-- 3 Option Cards -->
+  <!-- Card 1 -->
+  <g transform="translate(24, 182)">
+    <rect width="246" height="222" rx="8" fill="#fffbeb" stroke="#fcd34d" />
+    <text x="14" y="28" font-size="14" font-weight="700" fill="#b45309">① 固定限核（48 → 8 核）</text>
+    <rect x="14" y="38" width="96" height="20" rx="4" fill="#fef3c7" stroke="#f59e0b" />
+    <text x="62" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">慎用 / 有积压风险</text>
+
+    <text x="14" y="80" font-size="12" fill="#334155">• 整模 W3（1 对）：</text>
+    <text x="22" y="98" font-size="11" fill="#475569">TTFT P90 降 2.8% (-70 ms)</text>
+    <text x="14" y="122" font-size="12" fill="#334155">• 单卡双流重叠：</text>
+    <text x="22" y="140" font-size="11" fill="#475569">gather 慢 109.5%，共同完成</text>
+    <text x="22" y="156" font-size="11" fill="#475569">几乎不变 (0.950 → 0.951 ms)</text>
+    <text x="14" y="180" font-size="12" font-weight="600" fill="#b91c1c">• 27 MiB 重载下堵死：</text>
+    <text x="22" y="198" font-size="11" fill="#991b1b">三轮在 229–235 笔触顶截断</text>
+  </g>
+
+  <!-- Card 2 -->
+  <g transform="translate(287, 182)">
+    <rect width="246" height="222" rx="8" fill="#eff6ff" stroke="#93c5fd" />
+    <text x="14" y="28" font-size="14" font-weight="700" fill="#1d4ed8">② 按压力动态调核</text>
+    <rect x="14" y="38" width="96" height="20" rx="4" fill="#dbeafe" stroke="#3b82f6" />
+    <text x="62" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">暂作备选 / 待整模</text>
+
+    <text x="14" y="80" font-size="12" fill="#334155">• 解决固定 8 核积压：</text>
+    <text x="22" y="98" font-size="11" fill="#475569">27 MiB 完整跑完 900 笔</text>
+    <text x="22" y="114" font-size="11" fill="#475569">(885 次自动切平台上限)</text>
+    <text x="14" y="138" font-size="12" fill="#334155">• 对比直接用平台上限：</text>
+    <text x="22" y="156" font-size="11" fill="#475569">三阶段 P90 有快有慢，未测出</text>
+    <text x="22" y="172" font-size="11" fill="#475569">稳定的跨阶段净加速</text>
+    <text x="14" y="198" font-size="11" fill="#1e40af">→ 出现明确整模争用证据再投入</text>
+  </g>
+
+  <!-- Card 3 -->
+  <g transform="translate(550, 182)">
+    <rect width="246" height="222" rx="8" fill="#fef2f2" stroke="#fca5a5" />
+    <text x="14" y="28" font-size="14" font-weight="700" fill="#b91c1c">③ 绕过 AIV 走 SDMA 直拷</text>
+    <rect x="14" y="38" width="110" height="20" rx="4" fill="#fee2e2" stroke="#ef4444" />
+    <text x="69" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#991b1b">不建议投入改造</text>
+
+    <text x="14" y="80" font-size="12" fill="#334155">• 真实离散 / 交织布局：</text>
+    <text x="22" y="98" font-size="11" fill="#991b1b">无法直拷（0 字节覆盖，100%</text>
+    <text x="22" y="114" font-size="11" fill="#991b1b">回退原 AIV 收集路径）</text>
+    <text x="14" y="138" font-size="12" fill="#334155">• 人工连续 2 MiB 单平面：</text>
+    <text x="22" y="156" font-size="11" fill="#991b1b">4 笔直接 D2H 反慢 21.6%</text>
+    <text x="22" y="172" font-size="11" fill="#991b1b">(0.0867 → 0.1055 ms)</text>
+    <text x="14" y="198" font-size="11" fill="#991b1b">→ 保留原有 gather+D2H 更快</text>
+  </g>
+</svg>

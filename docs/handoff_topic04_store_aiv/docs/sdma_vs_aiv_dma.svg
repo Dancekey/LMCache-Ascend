@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect width="820" height="430" fill="#ffffff" rx="10" />
+  <text x="24" y="34" font-size="18" font-weight="700" fill="#0f172a">SDMA 直拷 vs 原路径（AIV 拼整块 + DMA）数据链路对比</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">核心真相：跨 PCIe 拷回主机内存用的是同一套底层硬件 DMA/SDMA 通道，并非多出一条新路（以 2 MiB 连续 4 段实测为例）</text>
+
+  <!-- Panel 1: Original Path -->
+  <g transform="translate(24, 72)">
+    <rect width="772" height="132" rx="8" fill="#f0fdf4" stroke="#86efac" />
+    <text x="16" y="24" font-size="13" font-weight="700" fill="#15803d">① 原路径：片内 AIV 先合单拼成 1 个大包 + 底层 DMA 发 1 趟大车（后台流 P50 = 79.5–86.7 µs，更快）</text>
+
+    <rect x="16" y="42" width="132" height="54" rx="6" fill="#ffffff" stroke="#94a3b8" />
+    <text x="82" y="64" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">显存 4 段 KV</text>
+    <text x="82" y="82" text-anchor="middle" font-size="11" fill="#64748b">4 × 512 KiB</text>
+
+    <line x1="148" y1="69" x2="186" y2="69" stroke="#2563eb" stroke-width="2" />
+    <polygon points="186,69 178,64 178,74" fill="#2563eb" />
+
+    <rect x="188" y="42" width="176" height="54" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" />
+    <text x="276" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">AIV 核片内拼整块</text>
+    <text x="276" y="80" text-anchor="middle" font-size="11" fill="#1e40af">只走 HBM · 耗时 8.12 µs</text>
+
+    <line x1="364" y1="69" x2="394" y2="69" stroke="#2563eb" stroke-width="2" />
+    <polygon points="394,69 386,64 386,74" fill="#2563eb" />
+
+    <rect x="396" y="42" width="128" height="54" rx="6" fill="#ffffff" stroke="#22c55e" />
+    <text x="460" y="64" text-anchor="middle" font-size="12" font-weight="600" fill="#166534">显存暂存区</text>
+    <text x="460" y="82" text-anchor="middle" font-size="11" fill="#15803d">1 整块连续 2 MiB</text>
+
+    <line x1="524" y1="69" x2="646" y2="69" stroke="#16a34a" stroke-width="3" />
+    <polygon points="646,69 636,63 636,75" fill="#16a34a" />
+    <text x="585" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">1 次大块 D2H</text>
+    <text x="585" y="87" text-anchor="middle" font-size="11" fill="#166534">DMA 46.90 µs</text>
+
+    <rect x="648" y="42" width="108" height="54" rx="6" fill="#dcfce7" stroke="#16a34a" />
+    <text x="702" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">主机内存</text>
+    <text x="702" y="82" text-anchor="middle" font-size="11" fill="#15803d">Host L1</text>
+
+    <text x="16" y="118" font-size="11" fill="#166534">CPU 下发仅 18.4 µs（发 1 个收集核 + 1 次拷贝） · 且 AIV 可编程，能做 GLM-5.2 按 token 行拼接</text>
+  </g>
+
+  <!-- Panel 2: SDMA Direct -->
+  <g transform="translate(24, 218)">
+    <rect width="772" height="142" rx="8" fill="#fef2f2" stroke="#fca5a5" />
+    <text x="16" y="24" font-size="13" font-weight="700" fill="#b91c1c">② 所谓 SDMA 直拷：取消片内合单，把 4 段拆成 4 趟小车扔给同一个底层 DMA（后台流反慢 21.6%–23.0%）</text>
+
+    <rect x="16" y="40" width="132" height="68" rx="6" fill="#ffffff" stroke="#ef4444" />
+    <text x="82" y="62" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">显存 4 段 KV</text>
+    <text x="82" y="80" text-anchor="middle" font-size="11" fill="#64748b">不经 AIV (省 8.1 µs)</text>
+    <text x="82" y="96" text-anchor="middle" font-size="11" fill="#991b1b">不进暂存区</text>
+
+    <!-- 4 parallel/sequential small arrows -->
+    <g stroke="#dc2626" stroke-width="1.8">
+      <line x1="148" y1="50" x2="644" y2="50" stroke-dasharray="6 3" />
+      <line x1="148" y1="66" x2="644" y2="66" stroke-dasharray="6 3" />
+      <line x1="148" y1="82" x2="644" y2="82" stroke-dasharray="6 3" />
+      <line x1="148" y1="98" x2="644" y2="98" stroke-dasharray="6 3" />
+    </g>
+    <polygon points="646,50 638,46 638,54" fill="#dc2626" />
+    <polygon points="646,66 638,62 638,70" fill="#dc2626" />
+    <polygon points="646,82 638,78 638,86" fill="#dc2626" />
+    <polygon points="646,98 638,94 638,102" fill="#dc2626" />
+
+    <rect x="242" y="45" width="305" height="58" rx="6" fill="#ffffff" stroke="#ef4444" stroke-width="1.5" />
+    <text x="394" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">同一底层 DMA 连发 4 笔 512 KiB D2H</text>
+    <text x="394" y="84" text-anchor="middle" font-size="11" fill="#991b1b">DMA 耗时反升至 55.92 µs (+9.02 µs，已赔光省下的 8.12 µs)</text>
+    <text x="394" y="98" text-anchor="middle" font-size="10" fill="#7f1d1d">多出 3 次启动、地址切换与段间空隙</text>
+
+    <rect x="648" y="40" width="108" height="68" rx="6" fill="#fee2e2" stroke="#ef4444" />
+    <text x="702" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">主机内存</text>
+    <text x="702" y="86" text-anchor="middle" font-size="11" fill="#b91c1c">Host L1</text>
+
+    <text x="16" y="128" font-size="11" fill="#991b1b">CPU 下发翻倍至 35.1 µs (+16.7 µs) · 后台流 P50 从 86.7 → 105.5 µs（复测反慢 21.6%）</text>
+  </g>
+
+  <!-- Footer -->
+  <g transform="translate(24, 372)">
+    <rect width="772" height="44" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
+    <text x="16" y="19" font-size="12" font-weight="700" fill="#334155">为什么真实模型（GLM-5.2）更是分流不出去？</text>
+    <text x="16" y="36" font-size="11" fill="#475569">底层 DMA/SDMA 只能“连续地址原样搬”，干不了按 token 行拼接多部分 KV 的重排活；实测真实离散/交织布局下直拷覆盖为 0 字节（100% 回退）。</text>
+  </g>
+</svg>
